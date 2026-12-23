@@ -5,13 +5,13 @@ import argparse
 from datetime import datetime, timezone
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
 import tempfile
 
 
-REPOSITORY = "HuangAntimony/Hoshi-Reader-Android"
 PREVIEW_TAG = re.compile(r"^apk-preview-([0-9a-f]{7})-[0-9]+-[0-9]+$")
 OWNER_MARKER = "<!-- hoshi-apk-preview -->"
 
@@ -187,12 +187,11 @@ def publish_preview(api, *, directory, sha, build_id, changelog, run_url, built_
         "> Try upcoming features before the next stable release. This build has passed "
         "automated checks but may still contain bugs or breaking changes.\n"
         ">\n"
-        "> It replaces your existing app and keeps your data. Data changes may affect "
+        "> Updating an existing installation requires the same signing key. Data changes may affect "
         "compatibility with older builds.\n"
         ">\n"
-        "> Get new previews manually from About or GitHub Releases. Updates to "
-        "newer stable releases remain available as usual.\n\n"
-        f"- Commit: [{sha}](https://github.com/{REPOSITORY}/tree/{sha})\n"
+        "> Get new previews from this repository's GitHub Releases.\n\n"
+        f"- Commit: [{sha}](https://github.com/{api.repo}/tree/{sha})\n"
         f"- Built at (UTC): {built_at}\n"
         f"- [Build workflow]({run_url})\n\n"
         "<details>\n"
@@ -261,7 +260,7 @@ def main():
     parser.add_argument("--run-url", required=True)
     parser.add_argument("--built-at", default=datetime.now(timezone.utc).isoformat())
     args = parser.parse_args()
-    publish_preview(GitHub(REPOSITORY), **vars(args))
+    publish_preview(GitHub(os.environ["GITHUB_REPOSITORY"]), **vars(args))
 
 
 if __name__ == "__main__":

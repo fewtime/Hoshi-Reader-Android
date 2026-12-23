@@ -22,6 +22,7 @@ class FakeGitHub:
     """External release storage; publication decisions stay in the real publisher."""
 
     def __init__(self, existing=True):
+        self.repo = 'example/repo'
         self.head = SHA
         self.releases = {
             'v1.4.0': self.release('v1.4.0', prerelease=False, body='Stable'),
@@ -150,6 +151,7 @@ class PublishPreviewTest(unittest.TestCase):
         self.assertTrue(opening)
         self.assertIn('> [!NOTE]\n> **Development preview**', visible)
         self.assertIn(SHA, visible)
+        self.assertIn(f'https://github.com/example/repo/tree/{SHA}', visible)
         self.assertIn('[Build workflow]', visible)
         self.assertNotIn('Preview feature', visible)
         self.assertEqual(

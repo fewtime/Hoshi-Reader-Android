@@ -6,6 +6,8 @@ name: Android CI
   push:
     branches:
       - main
+      - 'feat/**'
+      - 'fix/**'
   workflow_dispatch:
 
 permissions:
@@ -26,6 +28,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
+          persist-credentials: false
 
       - name: Initialize required submodules
         shell: bash
@@ -33,6 +36,13 @@ jobs:
           set -euo pipefail
           git submodule update --init --recursive third_party/hoshidicts-kotlin-bridge
           git submodule status --recursive
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Test reader and lookup scripts
+        run: node --test app/src/test/js/*.test.mjs
 
       - name: Set up JDK
         uses: actions/setup-java@v4
@@ -88,6 +98,15 @@ jobs:
             "-Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" \
             test lint assembleDebug
 
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hoshi-Reader-debug-${{ github.sha }}
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
       - name: Upload failure reports
         if: failure()
         uses: actions/upload-artifact@v4
@@ -103,7 +122,10 @@ jobs:
   preview-apks:
     name: Build preview APKs
     needs: test-and-lint
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'HuangAntimony/Hoshi-Reader-Android'
+    # Forks can opt in after configuring the signed APK workflow's secrets.
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      (github.repository == 'HuangAntimony/Hoshi-Reader-Android' || vars.HOSHI_PUBLISH_PREVIEW == 'true')
     concurrency:
       # An older commit's slow tests must not cancel a newer commit's build.
       group: preview-apk-build-${{ github.sha }}
