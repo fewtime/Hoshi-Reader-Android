@@ -25,6 +25,37 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class LookupPopupMiningWebViewTest {
     @Test
+    fun noteCountsPreserveExpressionAndActionGeometry() {
+        withPopup(useAnkiConnect = false, preventAccidentalDuplicates = false) { webView ->
+            evaluate(webView, """
+                const header = document.createElement('div');
+                header.className = 'entry-header';
+                header.style.width = '200px';
+                header.innerHTML = '<div class="expression-scroll"><span class="expression">日本語の長い見出し語</span></div><div class="header-buttons"></div>';
+                document.getElementById('entries-container').appendChild(header);
+                const actions = header.querySelector('.header-buttons');
+                appendAnkiFormatButtons(actions, 0);
+                actions.querySelectorAll('[data-kind="notes"]').forEach(slot => setButtonSlotHidden(slot, false));
+                const buttons = actions.querySelectorAll('[data-kind="mine"]');
+                const geometry = () => JSON.stringify([...header.querySelectorAll('*')].map(node => {
+                    const rect = node.getBoundingClientRect();
+                    return [rect.x, rect.y, rect.width, rect.height, getComputedStyle(node).fontSize];
+                }));
+                const before = geometry();
+                buttons[0].dataset.noteCount = '1';
+                buttons[1].dataset.noteCount = '123';
+                window.miningTestResult = {
+                    stable: before === geometry(),
+                    count: getComputedStyle(buttons[1], '::after').content,
+                };
+            """.trimIndent())
+            val result = awaitResult(webView)
+            assertTrue(result.toString(), result.getBoolean("stable"))
+            assertEquals("\"123\"", result.getString("count"))
+        }
+    }
+
+    @Test
     fun popupExportsEscapedRubyAndUsesTheSameValuesForPreview() {
         withPopup(useAnkiConnect = false, preventAccidentalDuplicates = false) { webView ->
             evaluate(webView, """

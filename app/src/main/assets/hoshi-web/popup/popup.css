@@ -124,11 +124,12 @@ body {
     display: flex;
     align-items: center;
     flex-shrink: 0;
-    width: auto;
+    width: 28px;
     height: 28px;
 }
 
 .anki-format-actions[data-notes-placement="leading"] {
+    width: auto;
     gap: 2px;
 }
 
@@ -140,7 +141,7 @@ body {
 
 .button-slot[data-kind="notes"][data-placement="above"] {
     position: absolute;
-    left: 14px;
+    left: 50%;
     bottom: calc(100% - 2px);
     transform: translateX(-50%);
     width: 22px;
@@ -168,20 +169,16 @@ button.button-slot:disabled {
 }
 
 button.button-slot[data-note-count] {
-    display: inline-flex;
-    align-items: center;
-    width: auto;
-    gap: 2px;
-}
-
-.button-slot[data-note-count] .button-slot-icon {
-    width: 20px;
-    height: 20px;
+    position: relative;
 }
 
 .button-slot[data-note-count]::after {
     content: attr(data-note-count);
-    font: 600 11px/1 sans-serif;
+    position: absolute;
+    right: -5px;
+    bottom: -4px;
+    pointer-events: none;
+    font: 600 10px/1 sans-serif;
     font-variant-numeric: tabular-nums;
 }
 
