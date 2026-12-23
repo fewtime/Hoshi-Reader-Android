@@ -146,6 +146,36 @@ class AnkiConnectBackend(
         }
     }
 
+    // The catalog uses Hoshi's stable IDs. Anki's dupe search needs collection IDs.
+    private val modelIds by lazy {
+        requireNotNull(request("modelNamesAndIds")).jsonObject.mapValues { it.value.jsonPrimitive.content.toLong() }
+    }
+
+    override fun countDuplicateNotes(
+        deck: AnkiDeck,
+        noteType: AnkiNoteType,
+        key: String,
+        duplicateScope: AnkiDuplicateScope,
+        checkDuplicatesAcrossAllModels: Boolean,
+    ): Int? = try {
+        val ids = if (checkDuplicatesAcrossAllModels) modelIds.values else listOf(modelIds.getValue(noteType.name))
+        val escaped = key.replace("\\", "\\\\").replace("\"", "\\\"")
+        val terms = ids.joinToString(" or ", "(", ")") { "\"dupe:$it,$escaped\"" }
+        val name = deck.name.replace("\\", "\\\\").replace("\"", "\\\"")
+            .replace("*", "\\*").replace("_", "\\_")
+        val query = when (duplicateScope) {
+            AnkiDuplicateScope.Collection -> terms
+            AnkiDuplicateScope.Deck -> "$terms \"deck:$name\" -\"deck:$name::*\""
+            AnkiDuplicateScope.DeckRoot -> "$terms \"deck:${name.substringBefore("::")}\""
+        }
+        requireNotNull(request("findNotes", buildJsonObject { put("query", query) })).jsonArray.size
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: Exception) {
+        ErrorDiagnosticEvents.buffer.record(UiText.Resource(R.string.anki_operation_failed), error)
+        null
+    }
+
     override fun addNote(
         deck: AnkiDeck,
         noteType: AnkiNoteType,

@@ -1148,6 +1148,33 @@ function mountMiningEntries(setup, expressions = ['猫', '犬']) {
         .find(button => button.dataset.kind === 'mine' && button.dataset.formatId === formatId);
 }
 
+test('repeat mining shows confirmed counts per format, refreshes after mining and clears obsolete counts', async () => {
+    const existing = count => ({ isDuplicate: true, hasRemoteNote: true, noteCount: count });
+    const setup = miningPopup({ duplicateStates: { word: existing(12), sentence: existing(2) } });
+    const { context, containers, mineButton } = setup;
+    context.window.disableShowNotes = true;
+    const counts = () => [mineButton(), mineButton(0, 'sentence')].map(button => button.dataset.noteCount);
+    await context.refreshAnkiDuplicateStates(0, containers[0]);
+    assert.deepEqual(counts(), ['12', '2']);
+    assert.equal(mineButton().style.properties.get('--note-count-scale'), '1');
+    setup.setDuplicateStates({ word: existing(123), sentence: existing(2) });
+    await context.refreshAnkiDuplicateStates(0, containers[0]);
+    assert.equal(mineButton().dataset.noteCount, '123');
+    assert.equal(Number(mineButton().style.properties.get('--note-count-scale')), 2 / 3);
+    setup.setDuplicateStates({ word: existing(13), sentence: { isDuplicate: true, hasRemoteNote: false } });
+    await context.mineEntryAtIndex(0, 'word', containers[0]);
+    assert.deepEqual(counts(), ['13', undefined]);
+    assert.equal(mineButton().style.properties.get('--note-count-scale'), '1');
+    assert.equal(mineButton().disabled, true);
+    setup.setDuplicateStates({ word: existing(0) });
+    await context.refreshAnkiDuplicateStates(0, containers[0]);
+    assert.deepEqual(counts(), [undefined, undefined]);
+    context.window.allowDupes = false;
+    setup.setDuplicateStates({ word: existing(13), sentence: existing(2) });
+    await context.refreshAnkiDuplicateStates(0, containers[0]);
+    assert.deepEqual(counts(), [undefined, undefined]);
+});
+
 for (const existingNote of [false, true]) {
     test(`mining guard locks a successful format immediately with existing note=${existingNote}`, async () => {
         const setup = miningPopup({ duplicateStates: { word: existingNote, sentence: false } });

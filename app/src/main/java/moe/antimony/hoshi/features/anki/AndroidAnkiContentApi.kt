@@ -71,12 +71,29 @@ class AndroidAnkiContentApi(
         key: String,
         duplicateScope: AnkiDuplicateScope,
         checkAllModels: Boolean,
-    ): Boolean {
-        if (key.isBlank()) return false
+    ): Boolean = matchingNoteCount(deck, modelId, key, duplicateScope, checkAllModels, firstOnly = true) > 0
+
+    override fun countDuplicateNotes(
+        deck: AnkiDeck,
+        modelId: Long,
+        key: String,
+        duplicateScope: AnkiDuplicateScope,
+        checkAllModels: Boolean,
+    ): Int = matchingNoteCount(deck, modelId, key, duplicateScope, checkAllModels, firstOnly = false)
+
+    private fun matchingNoteCount(
+        deck: AnkiDeck,
+        modelId: Long,
+        key: String,
+        duplicateScope: AnkiDuplicateScope,
+        checkAllModels: Boolean,
+        firstOnly: Boolean,
+    ): Int {
+        if (key.isBlank()) return 0
         val checksum = ankiFirstFieldChecksum(key)
-        if (checksum == 0L) return false
+        if (checksum == 0L) return 0
         val scopeDeckIds = ankiDuplicateScopeDeckIds(
-            decksById = deckList(),
+            decksById = if (duplicateScope == AnkiDuplicateScope.DeckRoot) deckList() else emptyMap(),
             selectedDeck = deck,
             duplicateScope = duplicateScope,
         )
@@ -90,16 +107,20 @@ class AndroidAnkiContentApi(
             ),
             null,
             null,
-        ) ?: return false
+        ) ?: return 0
 
-        cursor.use {
+        return cursor.use {
+            if (duplicateScope == AnkiDuplicateScope.Collection) return@use it.count
+            val idColumn = it.getColumnIndexOrThrow(FlashCardsContract.Note._ID)
+            var count = 0
             while (it.moveToNext()) {
-                if (duplicateScope == AnkiDuplicateScope.Collection) return true
-                val noteId = it.getLong(it.getColumnIndexOrThrow(FlashCardsContract.Note._ID))
-                if (noteHasCardInDeck(noteId, scopeDeckIds)) return true
+                if (noteHasCardInDeck(it.getLong(idColumn), scopeDeckIds)) {
+                    count++
+                    if (firstOnly) break
+                }
             }
+            count
         }
-        return false
     }
 
     override fun addNote(

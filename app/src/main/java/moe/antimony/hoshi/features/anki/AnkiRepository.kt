@@ -580,14 +580,19 @@ internal class AnkiRepository(
                 AnkiDuplicateState(false, false)
             } else {
                 val local = target != null && pending.any { it.matches(target.destination, deck, noteType, key, settings) }
-                val remote = reachable && activeBackend.isDuplicate(
-                    deck = deck,
-                    noteType = noteType,
-                    key = key,
-                    duplicateScope = settings.duplicateScope,
-                    checkDuplicatesAcrossAllModels = settings.checkDuplicatesAcrossAllModels,
-                )
-                AnkiDuplicateState(local || remote, remote)
+                val count = if (reachable && settings.allowDupes) {
+                    activeBackend.countDuplicateNotes(
+                        deck, noteType, key, settings.duplicateScope, settings.checkDuplicatesAcrossAllModels,
+                    )
+                } else null
+                val remote = when {
+                    !reachable -> false
+                    count != null -> count > 0
+                    else -> activeBackend.isDuplicate(
+                        deck, noteType, key, settings.duplicateScope, settings.checkDuplicatesAcrossAllModels,
+                    )
+                }
+                AnkiDuplicateState(local || remote, remote, count)
             }
             format.id to state
         }.takeIf { expectedTarget == null || profileSettings.first().miningTarget == expectedTarget }.orEmpty()

@@ -5,6 +5,10 @@ Release notes for v1.4.0 and earlier are in [CHANGELOG_ARCHIVE.md](CHANGELOG_ARC
 
 ## [Unreleased]
 
+### Added
+
+- When duplicate notes are allowed, lookup results show the number of matching notes in Anki beside each add button.
+
 ## [v1.6.0] - 2026-12-21
 
 ### Added

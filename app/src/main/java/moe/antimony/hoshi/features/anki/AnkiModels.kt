@@ -205,7 +205,11 @@ data class AnkiPopupFormat(
 )
 
 @Serializable
-internal data class AnkiDuplicateState(val isDuplicate: Boolean, val hasRemoteNote: Boolean)
+internal data class AnkiDuplicateState(
+    val isDuplicate: Boolean,
+    val hasRemoteNote: Boolean,
+    val noteCount: Int? = null,
+)
 
 data class AnkiPopupSettings(
     val formats: List<AnkiPopupFormat> = emptyList(),

@@ -1301,6 +1301,10 @@ and copying an asset snapshot creates independent template caches.
   and retains media when a note is rejected or its outcome is unknown. An
   unconfirmed add is retried in a later pass. Popup duplicate results merge the
   pending and remote checks, and browsing is offered only for remote matches.
+  With repeat mining enabled, each format's optional `AnkiDuplicateState.noteCount`
+  counts confirmed notes matching its first field and duplicate scope. Pending
+  queue entries affect duplicate status only. A missing count leaves the
+  ordinary duplicate check in effect.
   AnkiConnect settings and its queue have separate Settings-stack routes under Anki.
 - `DictionarySearchSession` retains search/popup navigation history across tabs.
   Successful book opening resets it before book-profile activation; failed opening
