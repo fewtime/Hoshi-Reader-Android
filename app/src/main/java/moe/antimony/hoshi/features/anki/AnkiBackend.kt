@@ -23,6 +23,13 @@ interface AnkiBackend : AnkiNoteMedia {
         duplicateScope: AnkiDuplicateScope,
         checkDuplicatesAcrossAllModels: Boolean,
     ): Boolean
+    fun countDuplicateNotes(
+        deck: AnkiDeck,
+        noteType: AnkiNoteType,
+        key: String,
+        duplicateScope: AnkiDuplicateScope,
+        checkDuplicatesAcrossAllModels: Boolean,
+    ): Int? = null
     fun addNote(
         deck: AnkiDeck,
         noteType: AnkiNoteType,
@@ -89,6 +96,13 @@ interface AnkiContentApi {
         duplicateScope: AnkiDuplicateScope,
         checkAllModels: Boolean,
     ): Boolean
+    fun countDuplicateNotes(
+        deck: AnkiDeck,
+        modelId: Long,
+        key: String,
+        duplicateScope: AnkiDuplicateScope,
+        checkAllModels: Boolean,
+    ): Int? = null
     fun addNote(modelId: Long, deckId: Long, fields: Array<String>, tags: Set<String>): Long?
     fun addMediaFromUri(uriString: String, preferredName: String, mimeType: String): String? = null
     fun openNotes(query: String): Boolean = false
@@ -158,6 +172,14 @@ class AnkiDroidBackendAdapter(
             duplicateScope = duplicateScope,
             checkAllModels = checkDuplicatesAcrossAllModels,
         )
+
+    override fun countDuplicateNotes(
+        deck: AnkiDeck,
+        noteType: AnkiNoteType,
+        key: String,
+        duplicateScope: AnkiDuplicateScope,
+        checkDuplicatesAcrossAllModels: Boolean,
+    ): Int? = api.countDuplicateNotes(deck, noteType.id, key, duplicateScope, checkDuplicatesAcrossAllModels)
 
     override fun addNote(
         deck: AnkiDeck,

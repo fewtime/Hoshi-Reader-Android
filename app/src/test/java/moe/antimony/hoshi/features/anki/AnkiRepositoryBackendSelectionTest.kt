@@ -112,6 +112,26 @@ class AnkiRepositoryBackendSelectionTest {
         assertFalse(backend.addNoteCalled)
     }
 
+    @Test fun repeatMiningCountsOnlyConfirmedNotesAndKeepsOfflineQueueState() = runBlocking {
+        val settings = offlineSettings()
+        settings.update { it.copy(allowDupes = true) }
+        val backend = object : AnkiBackend by RecordingBackend() {
+            override fun countDuplicateNotes(
+                deck: AnkiDeck, noteType: AnkiNoteType, key: String,
+                duplicateScope: AnkiDuplicateScope, checkDuplicatesAcrossAllModels: Boolean,
+            ): Int {
+                assertEquals("猫", key)
+                return 3
+            }
+        }
+        val repository = repository(settingsRepository = settings, ankiConnectBackendFactory = { _, _ -> backend })
+        val values = mapOf("{expression}" to "猫")
+        assertTrue(repository.mineEntry("""{"expression":"猫"}""", AnkiMiningContext(""), emptyList(), emptyList(), "fixture"))
+        assertEquals(AnkiDuplicateState(true, false), repository.popupDuplicateStates(values, emptyList(), emptyList())["fixture"])
+        val online = repository.popupDuplicateStates(values, emptyList(), emptyList(), probeConnect = true)
+        assertEquals(AnkiDuplicateState(true, true, 3), online["fixture"])
+    }
+
     @Test fun foregroundConnectionCheckRestoresRemoteDuplicateLookupWithAnEmptyQueue() = runBlocking {
         val backend = RecordingBackend(duplicate = true)
         val repository = repository(settingsRepository = offlineSettings(), ankiConnectBackendFactory = { _, _ -> backend })

@@ -202,6 +202,24 @@ class AnkiConnectBackendTest {
     }
 
     @Test
+    fun countUsesCollectionModelIdsAndEscapesTheFirstField() {
+        val transport = FakeAnkiConnectTransport(
+            """{"result":{"Basic":71,"Other":82},"error":null}""",
+            """{"result":[10,20,30],"error":null}""",
+            """{"result":[],"error":null}""",
+        )
+        val backend = AnkiConnectBackend("https://anki.example.com", transport)
+        val deck = AnkiDeck(1, "Mining::JP")
+        val model = AnkiNoteType(2, "Basic", listOf("Front"))
+        fun query() = transport.lastBody().getValue("params").jsonObject.getValue("query").jsonPrimitive.content
+        assertEquals(3, backend.countDuplicateNotes(deck, model, "a\"b\\c", AnkiDuplicateScope.Deck, false))
+        assertEquals("""("dupe:71,a\"b\\c") "deck:Mining::JP" -"deck:Mining::JP::*"""", query())
+        assertEquals(0, backend.countDuplicateNotes(deck, model, "猫", AnkiDuplicateScope.DeckRoot, true))
+        assertEquals("""("dupe:71,猫" or "dupe:82,猫") "deck:Mining"""", query())
+        assertEquals(listOf("modelNamesAndIds", "findNotes", "findNotes"), transport.actions)
+    }
+
+    @Test
     fun duplicateCheckSendsDeckRootAndAllModelsOptions() {
         val transport = FakeAnkiConnectTransport(
             """{"result":[{"canAdd":false,"error":"duplicate"}],"error":null}""",

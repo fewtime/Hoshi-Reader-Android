@@ -29,6 +29,8 @@ class AnkiClientProviderTest {
             assertEquals(mapOf(8L to "Basic"), api.modelList())
             assertEquals(listOf("Front", "Back"), api.fieldList(8))
             assertTrue(api.findDuplicateNotes(AnkiDeck(7, "Mining"), 8, "猫", AnkiDuplicateScope.Deck, false))
+            assertEquals(2, api.countDuplicateNotes(AnkiDeck(7, "Mining"), 8, "猫", AnkiDuplicateScope.Deck, false))
+            assertEquals(3, api.countDuplicateNotes(AnkiDeck(7, "Mining"), 8, "猫", AnkiDuplicateScope.Collection, false))
             assertEquals(42L, api.addNote(8, 7, arrayOf("猫", ""), setOf("hoshi", "日本語")))
             assertEquals("猫\u001f", fixture.provider.noteValues!!.getAsString("flds"))
             assertEquals("hoshi 日本語", fixture.provider.noteValues!!.getAsString("tags"))
@@ -103,8 +105,11 @@ class AnkiClientProviderTest {
             return when (uri.path) {
                 "/decks" -> MatrixCursor(arrayOf("deck_id", "deck_name")).apply { addRow(arrayOf<Any>(7L, "Mining")) }
                 "/models", "/models/8" -> MatrixCursor(arrayOf("_id", "name", "field_names")).apply { addRow(arrayOf<Any>(8L, "Basic", "Front\u001fBack")) }
-                "/notes_v2" -> MatrixCursor(arrayOf("_id", "csum")).apply { addRow(arrayOf<Any>(42L, ankiFirstFieldChecksum("猫"))) }
-                "/notes/42/cards" -> MatrixCursor(arrayOf(FlashCardsContract.Card.CARD_ORD, "deck_id")).apply {
+                "/notes_v2" -> MatrixCursor(arrayOf("_id", "csum")).apply {
+                    for (id in 42L..44L) addRow(arrayOf<Any>(id, ankiFirstFieldChecksum("猫")))
+                }
+                "/notes/44/cards" -> MatrixCursor(arrayOf("deck_id")).apply { addRow(arrayOf<Any>(9L)) }
+                "/notes/42/cards", "/notes/43/cards" -> MatrixCursor(arrayOf(FlashCardsContract.Card.CARD_ORD, "deck_id")).apply {
                     addRow(arrayOf<Any>(0, 7L)); addRow(arrayOf<Any>(1, 7L))
                 }
                 else -> error("Unexpected query $uri")
