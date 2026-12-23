@@ -44,13 +44,19 @@ class LookupPopupMiningWebViewTest {
                 const before = geometry();
                 buttons[0].dataset.noteCount = '1';
                 buttons[1].dataset.noteCount = '123';
+                const label = getComputedStyle(buttons[1], '::after');
+                const icon = buttons[1].querySelector('.button-slot-icon');
                 window.miningTestResult = {
                     stable: before === geometry(),
-                    count: getComputedStyle(buttons[1], '::after').content,
+                    count: label.content,
+                    rightOfIcon: parseFloat(label.left) >= icon.offsetLeft + icon.offsetWidth,
+                    centered: label.alignItems === 'center' && label.top === '0px' && label.bottom === '0px',
                 };
             """.trimIndent())
             val result = awaitResult(webView)
             assertTrue(result.toString(), result.getBoolean("stable"))
+            assertTrue(result.toString(), result.getBoolean("rightOfIcon"))
+            assertTrue(result.toString(), result.getBoolean("centered"))
             assertEquals("\"123\"", result.getString("count"))
         }
     }

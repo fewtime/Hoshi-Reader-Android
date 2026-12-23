@@ -2183,7 +2183,10 @@ async function refreshAnkiDuplicateStates(entryIndex, buttonsContainer, entry = 
         const count = states?.[format.id]?.noteCount;
         if (mineSlot) {
             if (window.allowDupes && isDuplicate && Number.isSafeInteger(count) && count > 0) {
-                mineSlot.dataset.noteCount = String(count);
+                const digits = String(count);
+                mineSlot.dataset.noteCount = digits;
+                // Fit longer counts in the two-digit gap without resizing the header.
+                mineSlot.style.setProperty('--note-count-scale', String(Math.min(1, 2 / digits.length)));
             } else {
                 delete mineSlot.dataset.noteCount;
             }

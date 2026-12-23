@@ -175,8 +175,13 @@ button.button-slot[data-note-count] {
 .button-slot[data-note-count]::after {
     content: attr(data-note-count);
     position: absolute;
-    right: -5px;
-    bottom: -4px;
+    left: calc(100% - 4px);
+    top: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    transform-origin: left center;
+    transform: scaleX(var(--note-count-scale, 1));
     pointer-events: none;
     font: 600 10px/1 sans-serif;
     font-variant-numeric: tabular-nums;
